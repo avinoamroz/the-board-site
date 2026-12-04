@@ -582,6 +582,29 @@ export async function onRequest(context) {
           `<p>היי ${escH(firstName(lead['Name']))},</p><p>שמחנו לדבר! מצורף הקישור להסכם ההצטרפות ל-The Board. קוראים, חותמים דיגיטלית (לוקח שתי דקות), ומיד אחרי זה מגיעים לתשלום.</p>${btnHtml(link, 'לקריאה וחתימה על ההסכם')}<p>יש שאלה? פשוט להשיב למייל הזה.</p><p>נועם, עדי ואיתן</p>`);
         return json({ ok: true, link });
       }
+      if (r === 'cardcom' && method === 'POST') {
+        // Create a one-off Cardcom payment page for a lead (via Make scenario 22) and save it as the lead's payment link.
+        if (!c.cardcom_hook_url || !c.cardcom_hook_key) return bad('cardcom not configured');
+        const d = await readTabs(c, ['Leads']);
+        await ensureHeaders(c, 'Leads', d.Leads, LEAD_EXTRA);
+        const lead = d.Leads.rows.find(l => l._row === +body.row);
+        if (!lead) return bad('lead');
+        const email = String(lead['Email'] || '').trim().toLowerCase();
+        if (!email) return bad('email');
+        const exVat = Number(String(body.amount || lead['Deal value (ex VAT)'] || '4000').replace(/[^\d.]/g, '')) || 0;
+        if (exVat <= 0) return bad('amount');
+        const amount = Math.round(exVat * 1.18 * 100) / 100;
+        const clean = v => String(v || '').replace(/["\\\n\r]/g, ' ').trim();
+        const jl = await joinLink(c, email);
+        const res = await fetch(c.cardcom_hook_url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          key: c.cardcom_hook_key, amount, name: clean(lead['Name']), email, phone: clean(lead['Phone']),
+          desc: 'The Board · דמי השתתפות בבורד, 6 מפגשים', ok_url: jl + '&paid=1', fail_url: jl + '&paid=0'
+        }) });
+        let out = {}; try { out = JSON.parse(await res.text()); } catch (e) {}
+        if (!out.url || String(out.code) !== '0') return json({ ok: false, error: 'Cardcom: ' + (out.desc || out.code || ('HTTP ' + res.status)) }, 502);
+        await writeCells(c, 'Leads', d.Leads.head, lead._row, { 'Payment link': out.url, 'Deal value (ex VAT)': String(exVat) });
+        return json({ ok: true, url: out.url, amount, exVat });
+      }
       if (r === 'paylink' && method === 'POST') {
         // Save a lead's payment link (after the agreement) and optionally email it to them.
         const d = await readTabs(c, ['Leads']);
@@ -597,7 +620,7 @@ export async function onRequest(context) {
           if (!email) return bad('email');
           if (!link) return bad('link');
           const amt = String(lead['Deal value (ex VAT)'] || '').replace(/[^\d.]/g, '');
-          const amtLine = amt ? `<p>הסכום: ${Number(amt).toLocaleString('en-US')} ₪ בתוספת מע״מ (אפשר עד 4 תשלומים בכרטיס אשראי).</p>` : '<p>אפשר לשלם עד 4 תשלומים בכרטיס אשראי.</p>';
+          const amtLine = amt ? `<p>הסכום: ${Number(amt).toLocaleString('en-US')} ₪ בתוספת מע״מ.</p>` : '';
           await mail(c, email, 'הקישור לתשלום: The Board',
             `<p>היי ${escH(firstName(lead['Name']))},</p><p>${lead['Agreement signed'] ? 'תודה שחתמת על ההסכם! ' : ''}זה הקישור לתשלום דמי ההשתתפות ב-The Board.</p>${amtLine}${btnHtml(link, 'לתשלום')}<p>אחרי התשלום תקבל/י חשבונית מס במייל ואת פרטי הכניסה לאזור החברים.</p><p>יש שאלה? פשוט להשיב למייל הזה.</p><p>נועם, עדי ואיתן</p>`);
           await writeCells(c, 'Leads', d.Leads.head, lead._row, { 'Payment link sent': nowStamp() });

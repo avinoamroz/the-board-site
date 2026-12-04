@@ -356,7 +356,7 @@ details.sy-p summary{cursor:pointer;color:var(--plum);font-size:.88rem;font-weig
         '<div class="actions"><button class="btn lime" id="send-agr">' + (l["Agreement sent"] ? 'Resend agreement' : 'Send agreement') + '</button></div>' +
         '<p class="muted" style="margin:0;font-size:.82rem">2. Payment, after the agreement' + (l["Payment link sent"] ? ' · link emailed ' + esc(l["Payment link sent"]) : '') + '</p>' +
         '<div class="fg"><label class="f full">Payment link<input id="paylink" inputmode="url" value="' + esc(l["Payment link"]) + '" placeholder="https://... (Grow / Cardcom / any payment page)"></label></div>' +
-        '<div class="actions"><button class="btn" id="pl-save">Save link</button><button class="btn lime" id="pl-send">Email the link</button>' + (l["Phone"] ? '<a class="btn ghost" id="pl-wa" target="_blank" rel="noopener" href="#">WhatsApp the link</a>' : '') + '<button class="btn ghost" id="mark-paid">Mark paid</button></div>' +
+        '<div class="actions"><button class="btn lime" id="pl-cardcom">Charge with Cardcom: create link</button><button class="btn" id="pl-save">Save link</button><button class="btn" id="pl-send">Email the link</button>' + (l["Phone"] ? '<a class="btn ghost" id="pl-wa" target="_blank" rel="noopener" href="#">WhatsApp the link</a>' : '') + '<button class="btn ghost" id="mark-paid">Mark paid</button></div>' +
         '<p class="muted" style="margin:0;font-size:.82rem">The link also shows on their agreement page right after they sign.</p>' +
         '<p class="muted" style="margin:0;font-size:.82rem">Signed + paid creates the member automatically and emails you all. You can also add them directly:</p>' +
         '<div class="actions"><button class="btn ghost" id="direct">Close won + add to a board now</button></div></div>' +
@@ -380,6 +380,12 @@ details.sy-p summary{cursor:pointer;color:var(--plum);font-size:.88rem;font-weig
     $("pl-save").onclick = function(){
       var v = plVal(); if (v === null) return;
       busy(this, api("admin/paylink", "POST", { row: row, link: v }).then(function(){ l["Payment link"] = v; toast("Payment link saved"); })).catch(function(e){ toast(e.message, 1); });
+    };
+    $("pl-cardcom").onclick = function(){
+      if (!l["Email"]) { toast("Add an email first", 1); return; }
+      var exv = vals(p)["Deal value (ex VAT)"] || l["Deal value (ex VAT)"] || "4000";
+      if (!confirm("Create a Cardcom payment page for " + l["Name"] + ": " + exv + " ex VAT (" + Math.round(Number(exv) * 1.18) + " incl. VAT)?")) return;
+      busy(this, api("admin/cardcom", "POST", { row: row, amount: exv }).then(function(r){ $("paylink").value = r.url; l["Payment link"] = r.url; toast("Cardcom link ready. Now email or WhatsApp it."); })).catch(function(e){ toast(e.message, 1); });
     };
     $("pl-send").onclick = function(){
       var v = plVal(); if (v === null) return; if (!v) { toast("Paste the payment link first", 1); return; }

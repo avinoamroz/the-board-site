@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&family=Heebo:wght@300;400;500;700;800&display=swap">
 <link rel="stylesheet" href="/assets/sign.css?v=20261020b">
 <script src="/assets/sign.js?v=20261113a" defer></script>
-<script src="/assets/i18n.js?v=20261031a" defer></script>
+<script src="/assets/i18n.js?v=20261204a" defer></script>
 </head>
 <body>
 <header><div class="bar"><a class="mark" href="/">THE BOARD</a><span data-lang-slot></span></div></header>
@@ -49,7 +49,9 @@ document.addEventListener("DOMContentLoaded", function(){
   var q = new URLSearchParams(location.search), e = q.get("e") || "", t = q.get("t") || "", pad;
   function payBlock(link, paid, bank){
     if (paid) return '<p><b>גם התשלום התקבל.</b> נשלח אליך מייל עם הכניסה לאזור החברים.</p><p><a class="btn" href="/members/">לאזור החברים</a></p>';
-    var h = '<p>השלב הבא: תשלום. אחרי התשלום תקבל/י חשבונית מס במייל ואת פרטי הכניסה לאזור החברים.</p>';
+    if (q.get("paid") === "1") return '<p><b>התשלום עבר בהצלחה, תודה!</b></p><p>חשבונית מס נשלחת אליך במייל, ופרטי הכניסה לאזור החברים יגיעו מיד אחרי שנאשר את התשלום.</p>';
+    var h = q.get("paid") === "0" ? '<p><b>התשלום לא הושלם. אפשר לנסות שוב:</b></p>' : '';
+    h += '<p>השלב הבא: תשלום. אחרי התשלום תקבל/י חשבונית מס במייל ואת פרטי הכניסה לאזור החברים.</p>';
     h += link ? '<p><b>בכרטיס אשראי (עד 4 תשלומים):</b></p><p><a class="btn" href="' + esc(link) + '" target="_blank" rel="noopener">לתשלום בכרטיס</a></p>' : '<p><b>בכרטיס אשראי (עד 4 תשלומים):</b> קישור לתשלום יישלח אליך בקרוב.</p>';
     if (bank) h += '<p><b>או בהעברה בנקאית:</b><br>' + esc(bank) + '<br><span class="muted">אחרי ההעברה שלחו אסמכתא ל-info@the-board.co.il</span></p>';
     return h;

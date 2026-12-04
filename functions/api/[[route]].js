@@ -601,7 +601,7 @@ export async function onRequest(context) {
           desc: 'The Board · דמי השתתפות בבורד, 6 מפגשים', ok_url: jl + '&paid=1', fail_url: jl + '&paid=0'
         }) });
         let out = {}; try { out = JSON.parse(await res.text()); } catch (e) {}
-        if (!out.url || String(out.code) !== '0') return json({ ok: false, error: 'Cardcom: ' + (out.desc || out.code || ('HTTP ' + res.status)) }, 502);
+        if (!out.url || String(out.code) !== '0') return json({ ok: false, error: 'Cardcom: ' + (out.desc || out.code || ('no link, HTTP ' + res.status)) });
         await writeCells(c, 'Leads', d.Leads.head, lead._row, { 'Payment link': out.url, 'Deal value (ex VAT)': String(exVat) });
         return json({ ok: true, url: out.url, amount, exVat });
       }

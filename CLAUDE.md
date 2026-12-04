@@ -10,7 +10,7 @@ Instructions for Claude when anyone on the team (Noam, Adi, Ethan) asks to chang
 ## Rules
 - All site copy is Hebrew, right to left. Talk to the person in whatever language they write in.
 - Never use the em dash or long dash anywhere in the copy. Use a comma, colon, brackets or a full stop.
-- The board price (4,000 ₪) appears only in the "השקעה בבורד" box in the boards section. Don't add prices elsewhere unless asked.
+- No prices on the public site (removed 4.12.2026 at Noam's request): the price is discussed on the fit call. Don't add prices anywhere unless asked.
 - Keep all three founders titled שותף מייסד / שותפה מייסדת.
 - Do not display personal phone numbers. Contact email is info@the-board.co.il.
 - Do not touch the fit questionnaire logic unless explicitly asked: the form posts to a Make webhook (`hook.us1.make.com/...`) that writes to the leads Google Sheet and emails the founders. Field names, the consent checkbox and the hidden honeypot field must stay as they are.

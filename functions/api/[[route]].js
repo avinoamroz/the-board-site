@@ -130,7 +130,7 @@ function memberView(m) {
 }
 
 /* ---------- headers, mail, onboarding ---------- */
-const LEAD_EXTRA = ['Agreement sent', 'Agreement signed', 'Payment', 'Payment link', 'Invoice'];
+const LEAD_EXTRA = ['Agreement sent', 'Agreement signed', 'Payment', 'Payment link', 'Invoice', 'Payment link sent'];
 const MEMBER_EXTRA = ['NDA date', 'Agreement', 'Invoice', 'Onboarded', 'Name in English', 'Sector'];
 async function ensureHeaders(c, tab, t, needed) {
   const missing = needed.filter(h => !t.head.includes(h));
@@ -372,7 +372,7 @@ export async function onRequest(context) {
       lead['Agreement signed'] = stamp;
       await writeCells(c, 'Leads', d.Leads.head, lead._row, { 'Agreement signed': stamp, 'Stage': lead['Payment'] === 'Paid' ? 'Closed won' : 'Agreement sent' });
       const team = (c.team_emails || '').split(',').filter(Boolean);
-      await mail(c, team[0], `ההסכם נחתם: ${lead['Name']}`, `<p><b>${escH(lead['Name'])}</b> חתם/ה על הסכם ההצטרפות (${escH(stamp)}).</p><p>${lead['Payment'] === 'Paid' ? 'התשלום כבר התקבל.' : 'ממתין לתשלום.'}</p>${btnHtml('https://the-board.co.il/crm/', 'ל-CRM')}`, team.slice(1));
+      await mail(c, team[0], `ההסכם נחתם: ${lead['Name']}`, `<p><b>${escH(lead['Name'])}</b> חתם/ה על הסכם ההצטרפות (${escH(stamp)}).</p><p>${lead['Payment'] === 'Paid' ? 'התשלום כבר התקבל.' : (payLink ? 'ממתין לתשלום. הקישור לתשלום מופיע לו/ה בעמוד ההסכם.' : 'ממתין לתשלום. עוד אין קישור לתשלום: הוסיפו אותו ב-CRM ושלחו ללקוח.')}</p>${btnHtml('https://the-board.co.il/crm/', 'ל-CRM')}`, team.slice(1));
       const onboarded = await maybeOnboard(c, d, lead);
       return json({ ok: true, signed: stamp, paid: lead['Payment'] === 'Paid', onboarded, payLink, bank: c.bank_details || '' });
     }
@@ -581,6 +581,29 @@ export async function onRequest(context) {
         await mail(c, email, 'הסכם ההצטרפות שלך ל-The Board',
           `<p>היי ${escH(firstName(lead['Name']))},</p><p>שמחנו לדבר! מצורף הקישור להסכם ההצטרפות ל-The Board. קוראים, חותמים דיגיטלית (לוקח שתי דקות), ומיד אחרי זה מגיעים לתשלום.</p>${btnHtml(link, 'לקריאה וחתימה על ההסכם')}<p>יש שאלה? פשוט להשיב למייל הזה.</p><p>נועם, עדי ואיתן</p>`);
         return json({ ok: true, link });
+      }
+      if (r === 'paylink' && method === 'POST') {
+        // Save a lead's payment link (after the agreement) and optionally email it to them.
+        const d = await readTabs(c, ['Leads']);
+        await ensureHeaders(c, 'Leads', d.Leads, LEAD_EXTRA);
+        const lead = d.Leads.rows.find(l => l._row === +body.row);
+        if (!lead) return bad('lead');
+        const link = String(body.link || '').trim();
+        if (link && !/^https:\/\//i.test(link)) return bad('link');
+        await writeCells(c, 'Leads', d.Leads.head, lead._row, { 'Payment link': link });
+        let sent = false;
+        if (body.send) {
+          const email = String(lead['Email'] || '').trim().toLowerCase();
+          if (!email) return bad('email');
+          if (!link) return bad('link');
+          const amt = String(lead['Deal value (ex VAT)'] || '').replace(/[^\d.]/g, '');
+          const amtLine = amt ? `<p>הסכום: ${Number(amt).toLocaleString('en-US')} ₪ בתוספת מע״מ (אפשר עד 4 תשלומים בכרטיס אשראי).</p>` : '<p>אפשר לשלם עד 4 תשלומים בכרטיס אשראי.</p>';
+          await mail(c, email, 'הקישור לתשלום: The Board',
+            `<p>היי ${escH(firstName(lead['Name']))},</p><p>${lead['Agreement signed'] ? 'תודה שחתמת על ההסכם! ' : ''}זה הקישור לתשלום דמי ההשתתפות ב-The Board.</p>${amtLine}${btnHtml(link, 'לתשלום')}<p>אחרי התשלום תקבל/י חשבונית מס במייל ואת פרטי הכניסה לאזור החברים.</p><p>יש שאלה? פשוט להשיב למייל הזה.</p><p>נועם, עדי ואיתן</p>`);
+          await writeCells(c, 'Leads', d.Leads.head, lead._row, { 'Payment link sent': nowStamp() });
+          sent = true;
+        }
+        return json({ ok: true, sent });
       }
       if (r === 'misfit' && method === 'POST') {
         const d = await readTabs(c, ['Leads']);

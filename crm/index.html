@@ -352,8 +352,12 @@ details.sy-p summary{cursor:pointer;color:var(--plum);font-size:.88rem;font-weig
         '<label class="f full">Call summary link (Granola)<input data-f="Call summary (link)" value="' + esc(l["Call summary (link)"]) + '"></label>' +
       '</div><div class="actions"><button class="btn" id="save-lead">Save</button></div></div>' +
       '<div class="box"><h3>Close the deal</h3><div class="kv">' + steps.map(function(s){ return '<span>' + s[0] + '</span><b>' + esc(s[1]) + '</b>'; }).join("") + '</div>' +
-        '<div class="fg"><label class="f full">Payment link (Grow)<input id="paylink" value="' + esc(l["Payment link"]) + '" placeholder="Paste the Grow payment link"></label></div>' +
-        '<div class="actions"><button class="btn lime" id="send-agr">' + (l["Agreement sent"] ? 'Resend agreement' : 'Send agreement') + '</button><button class="btn ghost" id="mark-paid">Mark paid</button><button class="btn ghost" disabled title="Connecting next week">Charge with Grow (soon)</button></div>' +
+        '<p class="muted" style="margin:0;font-size:.82rem">1. Agreement</p>' +
+        '<div class="actions"><button class="btn lime" id="send-agr">' + (l["Agreement sent"] ? 'Resend agreement' : 'Send agreement') + '</button></div>' +
+        '<p class="muted" style="margin:0;font-size:.82rem">2. Payment, after the agreement' + (l["Payment link sent"] ? ' · link emailed ' + esc(l["Payment link sent"]) : '') + '</p>' +
+        '<div class="fg"><label class="f full">Payment link<input id="paylink" inputmode="url" value="' + esc(l["Payment link"]) + '" placeholder="https://... (Grow / Cardcom / any payment page)"></label></div>' +
+        '<div class="actions"><button class="btn" id="pl-save">Save link</button><button class="btn lime" id="pl-send">Email the link</button>' + (l["Phone"] ? '<a class="btn ghost" id="pl-wa" target="_blank" rel="noopener" href="#">WhatsApp the link</a>' : '') + '<button class="btn ghost" id="mark-paid">Mark paid</button></div>' +
+        '<p class="muted" style="margin:0;font-size:.82rem">The link also shows on their agreement page right after they sign.</p>' +
         '<p class="muted" style="margin:0;font-size:.82rem">Signed + paid creates the member automatically and emails you all. You can also add them directly:</p>' +
         '<div class="actions"><button class="btn ghost" id="direct">Close won + add to a board now</button></div></div>' +
       '<div class="box"><h3>Not a fit</h3><div class="fg"><label class="f full">Reason (goes into the email, in Hebrew)<input id="mreason" class="he" value="' + esc(l["Lost reason"]) + '" placeholder="למשל: העסק עוד בשלב מוקדם מדי"></label></div><label class="muted" style="font-size:.85rem"><input type="checkbox" id="msend" checked> Send them the polite "not a fit right now" email</label><div class="actions"><button class="btn red" id="misfit">Mark not a fit</button></div></div>' +
@@ -371,6 +375,24 @@ details.sy-p summary{cursor:pointer;color:var(--plum);font-size:.88rem;font-weig
       var f = vals(p); if (!f["Email"]) { toast("Add an email first", 1); return; }
       busy(this, api("admin/lead", "PUT", { row: row, fields: f }).then(function(){ return api("admin/agreement", "POST", { row: row, email: f["Email"], amount: f["Deal value (ex VAT)"], interest: f["Interested in"], payLink: $("paylink").value.trim() }); })
         .then(function(){ toast("Agreement sent to " + f["Email"]); return load().then(function(){ openLead(row); }); })).catch(function(e){ toast(e.message, 1); });
+    };
+    function plVal(){ var v = $("paylink").value.trim(); if (v && !/^https:\/\//i.test(v)) { toast("The link must start with https://", 1); return null; } return v; }
+    $("pl-save").onclick = function(){
+      var v = plVal(); if (v === null) return;
+      busy(this, api("admin/paylink", "POST", { row: row, link: v }).then(function(){ l["Payment link"] = v; toast("Payment link saved"); })).catch(function(e){ toast(e.message, 1); });
+    };
+    $("pl-send").onclick = function(){
+      var v = plVal(); if (v === null) return; if (!v) { toast("Paste the payment link first", 1); return; }
+      if (!l["Email"]) { toast("No email on this lead", 1); return; }
+      if (!confirm("Email the payment link to " + l["Email"] + "?")) return;
+      busy(this, api("admin/paylink", "POST", { row: row, link: v, send: true }).then(function(){ toast("Payment link emailed to " + l["Email"]); return load().then(function(){ openLead(row); }); })).catch(function(e){ toast(e.message, 1); });
+    };
+    if ($("pl-wa")) $("pl-wa").onclick = function(e){
+      var v = plVal(); if (!v) { e.preventDefault(); if (v === "") toast("Paste the payment link first", 1); return; }
+      var name = String(l["Name"] || "").trim().split(/\s+/)[0];
+      var msg = "היי " + name + ", תודה שחתמת על ההסכם! זה הקישור לתשלום דמי ההשתתפות ב-The Board: " + v + " . אחרי התשלום תקבל/י חשבונית מס במייל ואת פרטי הכניסה לאזור החברים.";
+      this.href = wa(l["Phone"]) + "?text=" + encodeURIComponent(msg);
+      api("admin/paylink", "POST", { row: row, link: v }).then(function(){ l["Payment link"] = v; }).catch(function(){});
     };
     $("mark-paid").onclick = function(){
       var inv = prompt("Invoice link (optional). Grow will fill this automatically once connected:", l["Invoice"] || "");

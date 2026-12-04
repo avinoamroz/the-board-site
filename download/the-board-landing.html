@@ -269,7 +269,7 @@ section{padding-block:96px;position:relative;overflow:hidden}
 .ig:hover{text-decoration:underline}
 
 /* Boards schedule (VLU program cards) */
-.sched{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:16px;position:relative;z-index:1}
+.sched{display:grid;grid-template-columns:1fr;gap:16px;position:relative;z-index:1}
 .sc{position:relative;border-radius:28px;overflow:hidden;min-height:380px;padding:28px 22px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.14);transition:transform .25s ease,border-color .25s ease}
 .sc:hover{transform:translateY(-6px);border-color:var(--gold)}
 .sc .big{position:absolute;top:10px;left:16px;font-family:var(--f-latin);font-weight:300;font-style:italic;font-size:6rem;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(198,242,120,.45)}
@@ -418,7 +418,7 @@ footer .ig:hover{color:var(--gold)}
 .reveal.in{opacity:1;transform:none}
 
 @media (max-width:1000px){
-  .sched{grid-template-columns:repeat(2,1fr)}
+  .sched{grid-template-columns:1fr}
   .sc.next{grid-column:1/-1}
   .sc.next{order:0}
   .sess-panel{order:1}
@@ -602,8 +602,6 @@ footer .ig:hover{color:var(--gold)}
     </div>
 <div class="sched">
       <div class="sc next reveal"><span class="tag next-tag"><i aria-hidden="true"></i>הבורד הבא · ההרשמה פתוחה</span><h3>בורד ינואר</h3><div class="dates"><span>פתיחה</span><b>1.1.27</b><span>מפגש אחרון</span><b>4.6.27</b></div><button class="sess-btn" type="button" aria-expanded="false" aria-controls="sessions">מה נעשה בכל מפגש<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a class="btn" href="#join" data-board="בורד ינואר · 1.1.27">להרשמה לבורד הבא<span class="arr"><svg><use href="#arr"/></svg></span></a></div>
-      <div class="sc reveal"><span class="tag">פתוח להרשמה</span><h3>בורד פברואר</h3><div class="dates"><span>פתיחה</span><b>5.2.27</b><span>מפגש אחרון</span><b>2.7.27</b></div><a class="btn small" href="#join" data-board="בורד פברואר · 5.2.27">להצטרפות<span class="arr"><svg><use href="#arr"/></svg></span></a></div>
-      <div class="sc reveal"><span class="tag">פתוח להרשמה</span><h3>בורד מרץ</h3><div class="dates"><span>פתיחה</span><b>5.3.27</b><span>מפגש אחרון</span><b>6.8.27</b></div><a class="btn small" href="#join" data-board="בורד מרץ · 5.3.27">להצטרפות<span class="arr"><svg><use href="#arr"/></svg></span></a></div>
       <div class="sess-panel" id="sessions" hidden>
         <div class="sess-head">
           <div><h3>מה נעשה בכל מפגש</h3><p>שישה מפגשים, נדבך אחר בעסק בכל חודש. בכל מפגש עוברים יחד על העסק של כל משתתף ובונים את התשתית שהוא צריך.</p></div>
@@ -718,7 +716,7 @@ footer .ig:hover{color:var(--gold)}
       <span class="eyebrow" id="fit">FIT CHECK</span>
       <h3>כמה שאלות קצרות, ואנחנו חוזרים אליך</h3>
       <p class="contact-line">התשובות עוזרות לנו לוודא שהבורד מתאים לך, ושתשב ליד השולחן הנכון.</p>
-      <label class="fld"><span>לאיזה בורד?</span><select id="f-board" name="board"><option>בורד ינואר · 1.1.27</option><option>בורד פברואר · 5.2.27</option><option>בורד מרץ · 5.3.27</option><option>עוד לא יודע/ת</option></select></label>
+      <label class="fld"><span>לאיזה בורד?</span><select id="f-board" name="board"><option>בורד ינואר · 1.1.27</option><option>עוד לא יודע/ת</option></select></label>
       <div class="two">
         <label class="fld"><span>שם מלא</span><input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="e-name"><span class="fld-err" id="e-name" aria-live="polite"></span></label>
         <label class="fld"><span>טלפון נייד</span><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="050-000-0000" aria-describedby="e-phone"><span class="fld-err" id="e-phone" aria-live="polite"></span></label>
